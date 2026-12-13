@@ -6,7 +6,7 @@
 // { op: "row", path } (hover look of a tree row) | { op: "menu", path, x, y, hover: "<menu entry id>" } |
 // { op: "select", paths, boxes } | { op: "rootmenu", x, y, hover } (Folder actions) | { op: "localtree", shown, root, sizes } |
 // { op: "probe" } (writes demo-probe.json: loading, unsized) | { op: "jobs", jobs: { id: job } } (the transfers bar shows them, nothing runs) | { op: "conflict", item, choices } |
-// { op: "settings", from: 0 | 9 } | { op: "full", zoom } | { op: "close" } | { op: "back" }
+// { op: "settings", from: 0 | 9 } | { op: "full", zoom } | { op: "goto", value } (Go to Path, the text typed) | { op: "close" } | { op: "back" }
 // expand, collapse, size, select, menu and rootmenu take "tree": "pinned" for the lower tree (This Mac).
 import fs from "node:fs";
 
@@ -26,6 +26,11 @@ function patch(file, edits) {
 patch("ui/menu.js", [
   ['import { v_flex } from "gpui-base";', 'import { v_flex } from "gpui-base";\nimport { props } from "herdr";'],
   ['.rounded(6).cursor_pointer().hover(s => s.bg(t.hover))', '.rounded(6).when(props()?.hover === id, el => el.bg(t.hover)).cursor_pointer().hover(s => s.bg(t.hover))'],
+]);
+
+// Go to Path: the text as if typed, the cursor at its end (the real dialog opens with its folder selected).
+patch("ui/gotodialog.js", [
+  ["state.input.set_selected_range({ start: 0, end: value.length });", "state.input.set_selected_range({ start: value.length, end: value.length });"],
 ]);
 
 patch("ui/settings.js", [
@@ -78,6 +83,11 @@ const hook = `
     else if (c.op === "close") { if (DEMO_LAST) { try { closeOverlay(DEMO_LAST); } catch {} } DEMO_LAST = null; }
     else if (c.op === "settings") { this.demoSettings = { demoFrom: c.from ?? 0 }; await this.openSettings(); }
     else if (c.op === "full") { this.demoFull = { demoSpread: true, demoZoom: c.zoom }; await this.openFull(cx); }
+    else if (c.op === "goto") {
+      if (!tree.root) return; // as the magnifier, which is off until the tree has a root (an empty root would search the home folder)
+      // The dialog as openGoto() opens it from the tree's location line, with other text in the field.
+      openOverlay({ mod: "filer-pro", props: { view: "goto", machine: tree.on, root: tree.root, tree: tree.id, value: c.value }, kind: "dialog", modal: true, width: 520, height: 430 });
+    }
     else if (c.op === "rootmenu") {
       const spec = this.folderMenu(tree);
       openOverlay({ ...spec, props: { ...spec.props, hover: c.hover }, at: { x: c.x, y: c.y } });

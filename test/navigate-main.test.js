@@ -204,7 +204,7 @@ test("Go to / from a terminal that reports no folder (the space's folder is the 
 });
 
 // Issue #85: the navigation buttons keep their place; the folder tree button is always there. #112: in the location line.
-const ORDER = ["files-top", "files-back-terminal", "files-up", "files-actions"];
+const ORDER = ["files-top", "files-back-terminal", "files-up", "files-goto", "files-actions"];
 const ids = (root) => findId(root, "files-line").kids.map(idOf).filter((id) => ORDER.includes(id));
 const enabled = (root, id) => called(findId(root, id), "on_click").length > 0;
 const color = (root, id) => called(findId(root, id).kids[0], "text_color");

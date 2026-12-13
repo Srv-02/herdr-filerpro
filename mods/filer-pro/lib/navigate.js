@@ -108,3 +108,26 @@ export function frontTruncate(text, max) {
 export function pathChars(width, textPx) {
   return Math.max(1, Math.floor((width - textPx * 1.5) / (textPx * 2 / 3)));
 }
+
+// Go to Path: resolves what was typed, on the tree's machine (`sh -c GOTO_SCRIPT goto <typed> <root>`): `~` and `~/…`
+// from that machine's home, a relative path from the shown root. Prints `d\n<folder>` or `f\n<folder>\n<name>` (the
+// folder without `cd -P`, so a path through a link stays as typed); exit 1 when nothing is there, 3 when the folder
+// cannot be entered. A relative path needs the root to be there.
+// GOTO_PRELUDE: what the typed $1 names, as $p, seen from the root $2 (also used by lib/pathsearch.js).
+export const GOTO_PRELUDE = String.raw`cd -- "$2" 2>/dev/null || case $1 in /*|"~"|"~/"*) ;; *) exit 1 ;; esac
+p=$1
+case $p in "") p=. ;; "~") p=$HOME ;; "~/"*) p=$HOME/@{p#??} ;; esac`.replaceAll("@{", "$" + "{");
+export const GOTO_SCRIPT = GOTO_PRELUDE + String.raw`
+if [ -d "$p" ]; then cd -- "$p" 2>/dev/null || exit 3; printf 'd\n%s' "$(pwd)"
+elif [ -e "$p" ] || [ -L "$p" ]; then cd -- "$(dirname -- "$p")" 2>/dev/null || exit 3; printf 'f\n%s\n%s' "$(pwd)" "$(basename -- "$p")"
+else exit 1; fi`.replaceAll("@{", "$" + "{");
+
+// The exec result of GOTO_SCRIPT -> { folder, file } (file null for a folder) or { error }.
+export function parseGoto(r) {
+  if (r?.code === 1) return { error: "No such file or folder" };
+  if (r?.code === 3) return { error: "No permission to open this folder" };
+  const [kind, folder, file = null] = String(r?.stdout ?? "").split("\n");
+  const ok = r?.code === 0 && folder?.startsWith("/") && (kind === "d" ? !file : kind === "f" && Boolean(file));
+  if (!ok) return { error: String(r?.stderr ?? "").trim() || "Cannot go to this path" };
+  return { folder, file };
+}

@@ -8,7 +8,7 @@ The README images in `screenshots/` are cards: crops of a running Herdr window, 
 scripts/screenshots/shoot.sh
 ```
 
-`scripts/screenshots/shoot.sh browse extract` shoots only the named cards (preview, formats, browse, editors, extract, edit-terminal, pdf-fullscreen, settings, show-as-root, select, machine, folder-actions, transfers, hero); `hero` renders `preview.png` at the top of the README, with its feature list as text on the card (`cards/hero.html`, keep it in line with the README intro); `CROP_ONLY=1` re-crops and renders from the raw shots in `tmp/shots-raw` without launching anything.
+`scripts/screenshots/shoot.sh browse extract` shoots only the named cards (preview, formats, browse, editors, extract, edit-terminal, pdf-fullscreen, settings, show-as-root, select, goto, machine, folder-actions, transfers, hero); `hero` renders `preview.png` at the top of the README, with its feature list as text on the card (`cards/hero.html`, keep it in line with the README intro); `CROP_ONLY=1` re-crops and renders from the raw shots in `tmp/shots-raw` without launching anything.
 
 `machine`, `folder-actions`, `transfers` and `hero` show a machine tree and need an SSH host: `DEMO_MACHINE=<ssh target> scripts/screenshots/shoot.sh`. The host shows as `devbox` and gets the demo project in `/tmp/acme-app` (a machine tree shows the full path, so a folder below `/home/<user>` would show the user name). Without `DEMO_MACHINE` these cards are skipped.
 

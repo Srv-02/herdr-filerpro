@@ -37,7 +37,7 @@ import { bindZoomKeys } from "./lib/pdfkeys.js";
 import { hideArgs, hiddenPath } from "./lib/hidden.js";
 import { createReloadGate, watchPlan, watchRel, permsCover } from "./lib/reload.js";
 import { baseName, joinPath, parentOf, relativePath, shellPath, stemEnd } from "./lib/names.js";
-import { paneId, shownRoot, setRoot, upOf, topOf, carry, headerPath, frontTruncate, pathChars, watchable } from "./lib/navigate.js";
+import { paneId, shownRoot, setRoot, upOf, topOf, carry, headerPath, frontTruncate, pathChars, watchable, GOTO_SCRIPT, parseGoto } from "./lib/navigate.js";
 import { EDIT_MAX_BYTES, PROBE_SCRIPT, VERIFY_SCRIPT, parseProbe, parseVerify, verifiedEditable, probeFileGuarded, saveFile, saveCopy, bufferBytes, statusText, copyName, createHistory, mirrorName, scpSender } from "./lib/textedit.js";
 import { equalBytes, bytesToBase64, base64ToBytes } from "./lib/textcodec.js";
 import { writeClipboard } from "./lib/pasteboard.js";
@@ -46,6 +46,8 @@ import { createPermsDialog, permsView, showProbe, PERMS_SIZE } from "./ui/permsd
 import { loaded, failed, canApply, setRecursive, counted, needsCount } from "./lib/permsstate.js";
 import { formatChange, mismatchText } from "./lib/perms.js";
 import { renameSpec, newFolderSpec } from "./lib/namespecs.js";
+import { createGotoDialog, gotoView } from "./ui/gotodialog.js";
+import { GOTO_LIST_SCRIPT, GOTO_INDEX_SCRIPT, parseEntries, LIST_BYTES, INDEX_BYTES, INDEX_MS } from "./lib/pathsearch.js";
 import { transfersBar } from "./ui/bar.js";
 import { checkBox } from "./ui/checkbox.js";
 import { selectionBar } from "./ui/selbar.js";
@@ -136,6 +138,17 @@ export default class FilerPro extends View {
         this.fileOps = createFileOps({ exec, localPlatform: () => window()?.platform });
         const spec = props().view === "rename" ? renameSpec({ name: baseName(props().path), isDir: props().isDir === true }) : newFolderSpec();
         this.dialog = createNameDialog(spec, { onSubmit: (name, cx) => this.submitName(name, cx) }, cx);
+      }
+      if (props().view === "goto") {
+        // The suggestions' scripts run on the tree's machine, from its shown folder (lib/pathsearch.js).
+        const p = props(), on = p.machine ?? null, root = p.root ?? "";
+        const run = (script, args, bytes, timeout) => exec("sh", ["-c", script, ...args], { on, ...(timeout ? { timeout } : {}) }).then((r) => parseEntries(r, bytes));
+        this.gotoIo = {
+          list: (dir) => run(GOTO_LIST_SCRIPT, ["goto-list", dir, root], LIST_BYTES),
+          index: () => run(GOTO_INDEX_SCRIPT, ["goto-index", root], INDEX_BYTES, INDEX_MS),
+          go: (value, cx) => this.submitGoto(value, cx),
+        };
+        this.dialog = createGotoDialog(p.value ?? "", this.gotoIo, cx);
       }
       if (props().view === "permissions") {
         this.fileOps = createFileOps({ exec, localPlatform: () => window()?.platform });
@@ -580,6 +593,7 @@ export default class FilerPro extends View {
       }, shared("filer-pro.update"));
     }
     if (p.view === "rename" || p.view === "mkdir") return nameView(t, this.dialog, { onCancel: close, onSubmit: (name, cx) => this.submitName(name, cx) });
+    if (p.view === "goto") return gotoView(t, this.dialog, this.gotoIo, { onCancel: close });
     if (p.view === "permissions" && this.perms) {
       return permsView(t, this.perms, {
         onCancel: close,
@@ -646,6 +660,21 @@ export default class FilerPro extends View {
     setShared("filer-pro.changed", { at: Date.now(), ...(mkdir ? { expand: { machine: p.machine ?? null, folder: p.path } } : {}) });
     const toast = successToast({ action: mkdir ? "mkdir" : "rename", path: p.path }, out);
     if (toast) notify(toast);
+    try { closeOverlay(p.overlay); } catch {}
+  }
+
+  // Go to Path: the dialog resolves the typed path on the tree's machine and stays open with a message when nothing is
+  // there; a hit goes to the panel through shared("filer-pro.goto") with jump (pollGoto), like Show as Root.
+  async submitGoto(text, cx) {
+    const p = props(), r = this.dialog;
+    if (r.busy) return;
+    r.busy = true; r.error = null; cx?.notify();
+    let out;
+    try { out = parseGoto(await exec("sh", ["-c", GOTO_SCRIPT, "goto", text.trim(), p.root ?? ""], { on: p.machine ?? null })); }
+    catch (e) { out = { error: String(e?.message ?? e) }; }
+    r.busy = false;
+    if (out.error) { r.error = out.error; cx?.notify(); return; }
+    setShared("filer-pro.goto", { id: this.newId(), machine: p.machine ?? null, path: out.folder, file: out.file, tree: p.tree, jump: true });
     try { closeOverlay(p.overlay); } catch {}
   }
 
@@ -1092,8 +1121,16 @@ export default class FilerPro extends View {
     const r = shared("filer-pro.goto");
     if (!r?.id || r.id === this.gotoSeen) return;
     this.gotoSeen = r.id;
-    const tree = this.requestTree(r, (t) => Boolean(expandPath({ machine: r.machine ?? null, folder: r.path }, t.root, t.on)));
-    if (tree) cx.spawn(async (cx) => this.navigate(r.path, cx, tree));
+    // Go to Path (jump): any folder of the tree's machine, then the file in it, as a Cmd-click on a terminal link (pollLink).
+    const tree = this.requestTree(r, (t) => (r.jump ? (r.machine ?? null) === (t.on ?? null) : Boolean(expandPath({ machine: r.machine ?? null, folder: r.path }, t.root, t.on))));
+    if (!tree) return;
+    cx.spawn(async (cx) => {
+      this.navigate(r.path, cx, tree);
+      if (!r.file) return;
+      if (tree.root !== r.path) { notify({ title: "Filer Pro", body: `Cannot show ${joinPath(r.path, r.file)}`, level: "error" }); return; }
+      this.show(r.file, cx, { tree });
+      cx.notify();
+    });
   }
 
   // Select Files (issue #98): the menu copy asks through shared("filer-pro.select") = { id, mode, machine, root, path }. The panel that
@@ -2127,7 +2164,14 @@ export default class FilerPro extends View {
       this.navButton(`${pre}files-top`, "slash", `Go to ${nav.top ?? "/"}`, t, nav.up ? (cx) => this.navigate(nav.top, cx, tree) : null),
       ...(tree.id === "pinned" ? [] : [this.navButton("files-back-terminal", "folder-tree", "Back to the terminal's folder", t, nav.away ? (cx) => this.navigate(nav.here, cx, tree) : null)]),
       this.navButton(`${pre}files-up`, "corner-left-up", "Up one level", t, nav.up ? (cx) => this.navigate(nav.up, cx, tree) : null),
+      this.navButton(`${pre}files-goto`, "search", "Go to Path…", t, tree.root && (pre || paneId(focused())) ? () => this.openGoto(tree) : null),
     ];
+  }
+
+  // The Go to Path dialog for a tree, filled with its folder (from ~ on this computer) and a /, so it lists that folder.
+  openGoto(tree) {
+    const shown = tree.on ? tree.root : headerPath(tree.root, home()), value = shown.endsWith("/") ? shown : `${shown}/`;
+    openOverlay({ mod: "filer-pro", props: { view: "goto", machine: tree.on, root: tree.root, tree: tree.id, value }, kind: "dialog", modal: true, width: 520, height: 430 });
   }
 
   // A tree's navigation state: the shown root, its parent and the top (up null at the top, and in the upper tree also
