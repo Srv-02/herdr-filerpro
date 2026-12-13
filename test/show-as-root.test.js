@@ -189,3 +189,51 @@ test("#90 double click: packages and files are not shown as root, Cmd+click stil
   clickRow(self, cx, "src", 2, { platform: true });
   assert.deepEqual(calls, [], "Cmd+click is Show in Finder");
 });
+
+test("Go to Path: the location line button opens the dialog with the tree's folder, from ~ on this computer", async () => {
+  const { log } = host();
+  const cx = fakeCx();
+  const self = await loaded(cx);
+  globalThis.__impl.focused = () => ({ pane: "p1" });
+  handler(byId(self.render(cx), "files-goto"), "on_click")({}, cx);
+  assert.deepEqual(log.overlays.at(-1).props, { view: "goto", machine: null, root: ROOT, tree: "follow", value: "~/Downloads/" });
+});
+
+test("Go to Path: without a terminal the upper tree's button is dimmed", async () => {
+  host();
+  const cx = fakeCx();
+  const self = await loaded(cx);
+  assert.equal(byId(self.render(cx), "files-goto").calls.some(([k]) => k === "on_click"), false);
+});
+
+test("Go to Path: submit resolves on the tree's machine, a hit sets the goto request and closes, a miss stays open", async () => {
+  const { log, store } = host({ props: { overlay: "dlg1", view: "goto", machine: "box", root: ROOT, tree: "follow" } });
+  const dlg = Object.create(FilerPro.prototype);
+  dlg.dialog = { busy: false, error: null };
+  globalThis.__impl.exec = async (cmd, args, opts) => { log.execs.push({ cmd, args, opts }); return args[3] === "nope" ? { code: 1, stdout: "", stderr: "" } : { code: 0, stdout: "f\n/srv/app\nmain.js", stderr: "" }; };
+  await dlg.submitGoto("  nope ", fakeCx());
+  assert.equal(dlg.dialog.error, "No such file or folder");
+  assert.deepEqual(log.closed, []);
+  await dlg.submitGoto("~/app/main.js", fakeCx());
+  assert.deepEqual(log.execs.at(-1).args.slice(2), ["goto", "~/app/main.js", ROOT]);
+  assert.equal(log.execs.at(-1).opts.on, "box");
+  assert.deepEqual({ ...store["filer-pro.goto"], id: undefined }, { id: undefined, machine: "box", path: "/srv/app", file: "main.js", tree: "follow", jump: true });
+  assert.deepEqual(log.closed, ["dlg1"]);
+});
+
+test("Go to Path: pollGoto with jump goes to any folder of the machine and shows the file in it", async () => {
+  const { store } = host();
+  const cx = fakeCx();
+  const self = await loaded(cx);
+  self.gotoSeen = null;
+  const calls = [];
+  self.navigate = (path, _cx, tree) => { calls.push(path); tree.root = path; };
+  self.show = (file, _cx, opts) => calls.push(["show", file, opts.tree.id]);
+  store["filer-pro.goto"] = { id: "j1", machine: null, path: "/elsewhere/src", file: null, tree: "follow", jump: true };
+  self.render(cx); await settle();
+  store["filer-pro.goto"] = { id: "j2", machine: null, path: "/etc", file: "hosts", tree: "follow", jump: true };
+  self.render(cx); await settle();
+  store["filer-pro.goto"] = { id: "j3", machine: "other", path: "/etc", file: null, tree: "follow", jump: true };
+  self.render(cx); await settle();
+  assert.deepEqual(calls, ["/elsewhere/src", "/etc", ["show", "hosts", "follow"]]);
+});

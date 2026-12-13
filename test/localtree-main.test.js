@@ -284,10 +284,10 @@ test("#101 #112 split: server + machine above, laptop + This Mac below, each wit
   const up = byId(tree, "files-line"), low = byId(tree, "local-files-line");
   assert.ok(iconOf(up)[0].endsWith("/server.svg"));
   assert.ok(texts(up).includes("box"));
-  assert.deepEqual(idsIn(up).filter((id) => !id.endsWith("-line") && !id.endsWith("-line-path")), ["files-top", "files-back-terminal", "files-up", "files-actions"]);
+  assert.deepEqual(idsIn(up).filter((id) => !id.endsWith("-line") && !id.endsWith("-line-path")), ["files-top", "files-back-terminal", "files-up", "files-goto", "files-actions"]);
   assert.ok(iconOf(low)[0].endsWith("/laptop.svg"));
   assert.ok(texts(low).includes("This Mac"));
-  assert.deepEqual(idsIn(low).filter((id) => !id.endsWith("-line") && !id.endsWith("-line-path")), ["local-files-top", "local-files-up", "local-files-actions", "local-files-close"]);
+  assert.deepEqual(idsIn(low).filter((id) => !id.endsWith("-line") && !id.endsWith("-line-path")), ["local-files-top", "local-files-up", "local-files-goto", "local-files-actions", "local-files-close"]);
   const header = idsIn(byId(tree, "files")).slice(0, idsIn(byId(tree, "files")).indexOf("files-split-frame"));
   assert.deepEqual(header.slice(1), ["files-refresh", "files-local-toggle", "files-settings"]);
 });
@@ -301,7 +301,7 @@ test("#112 one machine tree: the header has Refresh, the toggle and the gear; th
   const line = byId(tree, "files-line");
   assert.ok(iconOf(line)[0].endsWith("/server.svg"));
   assert.ok(texts(line).includes("box"));
-  assert.deepEqual(idsIn(line).filter((id) => !id.endsWith("-line") && !id.endsWith("-line-path")), ["files-top", "files-back-terminal", "files-up", "files-actions"]);
+  assert.deepEqual(idsIn(line).filter((id) => !id.endsWith("-line") && !id.endsWith("-line-path")), ["files-top", "files-back-terminal", "files-up", "files-goto", "files-actions"]);
   const header = idsIn(tree).slice(0, idsIn(tree).indexOf("files-line"));
   assert.deepEqual(header.slice(1), ["files-refresh", "files-local-toggle", "files-settings"]);
   assert.deepEqual(argsOf(byId(tree, "files-refresh"), "tooltip")[0], ["Refresh all trees"]);
@@ -318,7 +318,7 @@ test("#112 local terminal: laptop + This Mac, Back stays, no close button", asyn
   const line = byId(tree, "files-line");
   assert.ok(iconOf(line)[0].endsWith("/laptop.svg"));
   assert.ok(texts(line).includes("This Mac"));
-  assert.deepEqual(idsIn(line).filter((id) => !id.endsWith("-line") && !id.endsWith("-line-path")), ["files-top", "files-back-terminal", "files-up", "files-actions"]);
+  assert.deepEqual(idsIn(line).filter((id) => !id.endsWith("-line") && !id.endsWith("-line-path")), ["files-top", "files-back-terminal", "files-up", "files-goto", "files-actions"]);
   assert.deepEqual(idsIn(tree).slice(1, idsIn(tree).indexOf("files-line")), ["files-refresh", "files-local-toggle", "files-settings"]);
 });
 

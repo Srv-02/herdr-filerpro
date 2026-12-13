@@ -36,7 +36,7 @@ Then click `Filer Pro` in the tab bar.
 ### Browse
 
 - **Your terminal's folder:** `cd` in the terminal, and the tree follows.
-- **Location line:** where you are, Go to `/`, Up one level and one click back to the terminal's folder.
+- **Location line:** where you are, Go to `/`, Up one level, Go to Path… (type or paste any path) and one click back to the terminal's folder.
 - **Sizes and git marks:** file sizes next to each name, Calculate Size for folders, `M` `A` `U` `D` from git.
 - **Always current:** follows file system events on this Mac, no polling.
 
@@ -73,6 +73,14 @@ Then click `Filer Pro` in the tab bar.
 - **One click back:** Up one level or Back to the terminal's folder.
 
 ![The row menu of a folder with Show as Root](screenshots/show-as-root.png)
+
+### Go to Path
+
+- **Type or paste a path:** the magnifier in the location line opens it; a folder becomes the root, a file opens in its folder.
+- **Autocomplete:** after a `/` the list shows that folder's entries; the letters only need to come in order.
+- **Search by name:** a name without `/` finds files and folders below the shown folder.
+
+![Go to Path searching for src below the shown folder](screenshots/goto.png)
 
 ### Preview
 

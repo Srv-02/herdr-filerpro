@@ -5,7 +5,7 @@
 # window takes on launch is macOS's own. Needs: macOS, Herdr.app, Microsoft Edge, node, zip, sips. Usage: scripts/screenshots/shoot.sh
 # CROP_ONLY=1 skips the instance and re-crops and renders from the raw shots in tmp/shots-raw.
 # Usage: shoot.sh [card ...]   (preview formats browse editors extract edit-terminal pdf-fullscreen settings show-as-root select
-#                              machine folder-actions transfers hero; none = all)
+#                              goto machine folder-actions transfers hero; none = all)
 # machine, folder-actions, transfers and hero need DEMO_MACHINE=<ssh target> (a Linux or macOS host you reach with ssh): it shows as "devbox",
 # with the demo project in /tmp/acme-app there (see demo-instance.sh machine). Without it, both cards are skipped.
 # The crop boxes below are raw pixels of the default window (1280 x 820 points at 2x, panel 446 points wide, app zoom 1).
@@ -130,6 +130,16 @@ cmd '"op":"select","paths":["src/api.ts","src/app.tsx","src/checkout.ts"],"boxes
 cmd '"op":"menu","path":"src/app.tsx",'"$(at 1000 118)"',"hover":"filer-pro-menu-copy"' 1; shot select-menu; closeall
 cmd '"op":"select","paths":[]' 1
 fi
+if w goto; then
+# goto.png: Go to Path searching below the shown folder; goto-path.png: autocomplete in a typed folder
+closeall
+cmd '"op":"row"' 0.5
+cmd '"op":"collapse","paths":["assets","docs","src"]' 1
+settled # the dialog searches below the tree's root, which is unset until the tree has listed
+shot goto-tree
+cmd '"op":"goto","value":"src"' 6; shot goto-fuzzy; closeall
+cmd '"op":"goto","value":"~/acme-app/src/c"' 4; shot goto-path; closeall
+fi
 M=0; { w machine || w folder-actions || w transfers || w hero; } && M=1
 if [ "$M" = 1 ] && [ -z "${DEMO_MACHINE:-}" ]; then echo "machine, folder-actions, transfers, hero: skipped (set DEMO_MACHINE)" >&2; fi
 if [ "$M" = 1 ] && [ -n "${DEMO_MACHINE:-}" ]; then
@@ -209,6 +219,11 @@ fi
 if w select; then
   panel select-tree select-tree; box select-menu 236 2000 400 394 select-menu
   "$R" "$C/select.html" "$ROOT/screenshots/select.png" 880 792 > /dev/null
+fi
+if w goto && [ -f "$RAW/goto-fuzzy.png" ]; then
+  panel goto-tree goto-tree; box goto-fuzzy 390 760 1040 860 goto-fuzzy; box goto-path 390 760 1040 860 goto-path
+  "$R" "$C/goto.html" "$ROOT/screenshots/goto.png" 880 640 > /dev/null
+  "$R" "$C/goto-path.html" "$ROOT/screenshots/goto-path.png" 880 640 > /dev/null
 fi
 if w machine && [ -f "$RAW/machine-tree.png" ]; then
   panel machine-tree machine-tree; box machine-menu 236 2000 400 976 machine-menu

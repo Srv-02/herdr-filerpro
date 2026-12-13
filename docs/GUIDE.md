@@ -66,7 +66,7 @@ Then click `Filer Pro` in the tab bar. To update, install the new version the sa
 The tree shows the folder of the focused terminal, locally or on its machine.
 
 - **Header:** the title, the shown folder's name, **Refresh all trees**, **Show This Mac** (the lower tree) and the gear for Settings. These never move.
-- **Location line:** above every tree, also without the lower tree. It shows the place (a server icon and the machine name, or a laptop icon and **This Mac**), the folder, then Go to `/`, **Back to the terminal's folder** (upper tree only), Up and **Folder actions** (`…`). The path is cut first when the panel is narrow; the icons never wrap.
+- **Location line:** above every tree, also without the lower tree. It shows the place (a server icon and the machine name, or a laptop icon and **This Mac**), the folder, then Go to `/`, **Back to the terminal's folder** (upper tree only), Up, **Go to Path…** (the magnifier) and **Folder actions** (`…`). The path is cut first when the panel is narrow; the icons never wrap.
 - **Folder actions:** the `…` button, or a right click in the free area below the tree, opens the menu for the folder the tree shows: **Upload File…** and **Upload Folder…** (machine trees), **New Folder…**, **Paste**, **Show in Finder** (trees on this computer), **Open in &lt;editor&gt;**, **Select Files** and **Show Hidden Files**.
 - **Show Hidden Files:** checked while hidden files show. A click flips **Hide hidden files** (`hide_dotfiles`), saves it like the Settings dialog and reloads all trees.
 - **Row menu:** right click for open, edit, calculate size, show as root (folders), download (machine trees only), extract (archives only, locally and on machines), copy, paste and new folder (folder rows, inside that folder), rename, permissions and delete. It acts on the row only: no Upload entries, and on this computer no Download or Download to….
@@ -120,6 +120,18 @@ Three icons in the location line take you above the terminal's folder without le
 - On a machine the new folder is listed with the same commands as before.
 - `/` and the folders above your home folder are not watched for changes (a watch there would wake for every change on the disk): use **Refresh** there.
 
+### Go to Path
+
+- Click the magnifier in the location line, type or paste a path and press Enter (or **Go**).
+- The field starts with the shown folder and a `/`, all of it selected, and lists that folder: type to replace it, or press → and add to it.
+- It takes an absolute path, `~` and `~/…` (the home folder of the tree's machine), or a path relative to the shown folder.
+- **Autocomplete:** while the text has a `/` (or starts with `~`), the list shows the entries of that folder that match the last part. The letters only need to come in order (`~/Dwn` finds `Downloads`).
+- **Search:** a name without a `/` searches the files and folders below the shown folder, also several words (`filer nav` finds `herdr-filerpro/lib/navigate.js`). The search reads the folder once per dialog, level by level, up to 8 levels and about 30,000 paths; the line below the list says when it stopped there. `.git`, `node_modules`, `Pods`, tool caches and `~/Library` are left out; type their path to go there.
+- **Keys:** ↑ and ↓ pick a suggestion, Tab puts it in the field (a folder then lists its entries), Enter or a click goes there. Enter goes to the text as typed while nothing is picked.
+- A folder becomes the shown root, as with **Show as Root**. A file opens in its folder.
+- Nothing there: the dialog says so and keeps what you typed.
+- Each tree has its own: the lower tree's goes to folders on This Mac, the upper one on the terminal's machine. The upper one is dimmed without a terminal.
+
 ### Show as Root
 
 - To show only one folder, right click it and pick **Show as Root**, or double-click it.
@@ -134,7 +146,7 @@ The button left of the gear in the header (**Show This Mac**) opens a second tre
 - **Start folder:** it opens in the folder you set as **Start folder for This Mac** in Settings (Downloads). Empty means your home folder. If you change the setting later, the lower tree goes back to the new start folder, also after you navigated it. Up, Go to `/`, **Show as Root** and a double click on a folder move it, and it keeps that folder after a restart.
 - **Same rules:** both trees have the same rows, menus, sizes, git marks and selection. A selection is in one tree at a time: a click in the other tree clears it, and a selection that returns with a terminal switch gives way to the lower tree's, and one selection bar sits under both trees.
 - **Between the trees:** **Copy** (or **Cut**) in one tree and **Paste** in a folder of the other moves files between this computer and a machine without the Finder, or between two folders on this computer.
-- **Location lines:** each tree has its own line (see [The file tree](#the-file-tree)) with its own Go to `/`, Up and **Folder actions**. **Back to the terminal's folder** is only in the upper line. Both lines have the same height, text size and icon size. The lower line ends in a **×** (tooltip **Hide This Mac**) that hides the lower tree, like the header button. **Refresh all trees** in the header reloads both.
+- **Location lines:** each tree has its own line (see [The file tree](#the-file-tree)) with its own Go to `/`, Up, **Go to Path…** and **Folder actions**. **Back to the terminal's folder** is only in the upper line. Both lines have the same height, text size and icon size. The lower line ends in a **×** (tooltip **Hide This Mac**) that hides the lower tree, like the header button. **Refresh all trees** in the header reloads both.
 - **The divider:** drag it to resize. Each tree stays at least 120 px high. The sizes, the shown state and the folder are remembered.
 - **Open files:** a file opens in the viewer as before and hides both trees. `←` brings both back at their scroll positions. A file you opened from the lower tree stays open when the terminal moves to another folder or machine.
 
